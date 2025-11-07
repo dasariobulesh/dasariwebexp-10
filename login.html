@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Login, Register & Inventory System</title>
+  <style>
+    body{font-family:Arial;background:#f2f2f2;padding:30px;}
+    .card{max-width:450px;margin:auto;background:white;padding:20px;border-radius:8px;}
+    h2{text-align:center;margin-bottom:10px;}
+    input{width:100%;padding:8px;margin:6px 0;border:1px solid #ccc;border-radius:5px;}
+    button{width:100%;padding:10px;background:#007bff;border:none;color:white;border-radius:5px;cursor:pointer;}
+    button:hover{background:#005fcc;}
+    #toggle{background:#28a745;margin-top:10px;}
+    #toggle:hover{background:#1e8034;}
+    #msg{text-align:center;margin-top:10px;color:red;}
+
+    /* Inventory Page */
+    #inventoryPage{display:none;}
+    table{width:100%;border-collapse:collapse;margin-top:15px;background:white;}
+    th,td{padding:10px;border-bottom:1px solid #ccc;text-align:center;}
+    .delete-btn{background:red;}
+  </style>
+</head>
+<body>
+
+<!-- LOGIN & REGISTER PAGE -->
+<div id="authPage" class="card">
+  <h2 id="title">Register</h2>
+
+  <div id="registerForm">
+    <input id="full_name" placeholder="Full Name">
+    <input id="email" type="email" placeholder="Email">
+    <input id="username" placeholder="Username">
+    <input id="password" type="password" placeholder="Password (min 6)">
+    <input id="confirmPassword" type="password" placeholder="Confirm Password">
+    <button onclick="register()">Register</button>
+  </div>
+
+  <div id="loginForm" style="display:none;">
+    <input id="identifier" placeholder="Username or Email">
+    <input id="loginPassword" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+  </div>
+
+  <button id="toggle" onclick="toggleForms()">Already have an account? Login</button>
+  <p id="msg"></p>
+</div>
+
+<!-- INVENTORY PAGE -->
+<div id="inventoryPage">
+  <h2 style="text-align:center;">Inventory & Stock Management</h2>
+
+  <div class="card">
+    <input type="text" id="pname" placeholder="Product Name">
+    <input type="number" id="pqty" placeholder="Quantity">
+    <input type="number" id="pprice" placeholder="Price">
+    <button onclick="addProduct()">Add Product</button>
+    <button style="background:#444;margin-top:10px;" onclick="logout()">Logout</button>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Product</th><th>Quantity</th><th>Price</th><th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="productTable"></tbody>
+  </table>
+</div>
+
+<script>
+
+  // Toggle Login/Register
+  function toggleForms() {
+    const reg=document.getElementById("registerForm");
+    const log=document.getElementById("loginForm");
+    const title=document.getElementById("title");
+    const toggle=document.getElementById("toggle");
+    if(reg.style.display==="none"){
+      reg.style.display="block"; log.style.display="none";
+      title.textContent="Register"; toggle.textContent="Already have an account? Login";
+    } else {
+      reg.style.display="none"; log.style.display="block";
+      title.textContent="Login"; toggle.textContent="Create an account";
+    }
+  }
+
+  // Register User
+  function register(){
+    let users=JSON.parse(localStorage.getItem("users"))||[];
+    if(password.value!==confirmPassword.value){msg.textContent="❌ Passwords do not match!";return;}
+    if(users.some(u=>u.email===email.value||u.username===username.value)){msg.textContent="❌ User Already Exists";return;}
+    users.push({full_name:full_name.value,email:email.value,username:username.value,password:password.value});
+    localStorage.setItem("users",JSON.stringify(users));
+    msg.style.color="green"; msg.textContent="✅ Registered Successfully! Login Now.";
+    toggleForms();
+  }
+
+  // Login
+  function login(){
+    let users=JSON.parse(localStorage.getItem("users"))||[];
+    const user=users.find(u=>(u.username===identifier.value||u.email===identifier.value)&&u.password===loginPassword.value);
+    if(!user){msg.style.color="red";msg.textContent="❌ Invalid Login Details";return;}
+    localStorage.setItem("loggedInUser",JSON.stringify(user));
+    showInventory();
+  }
+
+  // Show Inventory Page
+  function showInventory(){
+    document.getElementById("authPage").style.display="none";
+    document.getElementById("inventoryPage").style.display="block";
+    loadProducts();
+  }
+
+  // Logout
+  function logout(){
+    localStorage.removeItem("loggedInUser");
+    location.reload();
+  }
+
+  // Inventory Functions
+  function getProducts(){return JSON.parse(localStorage.getItem("products"))||[];}
+  function saveProducts(p){localStorage.setItem("products",JSON.stringify(p));}
+
+  function loadProducts(){
+    const products=getProducts();
+    const table=document.getElementById("productTable");
+    table.innerHTML="";
+    products.forEach((item,i)=>{
+      table.innerHTML+=`
+      <tr>
+        <td>${item.name}</td>
+        <td>${item.qty}</td>
+        <td>${item.price}</td>
+        <td><button class="delete-btn" onclick="deleteProduct(${i})">Delete</button></td>
+      </tr>`;
+    });
+  }
+
+  function addProduct(){
+    const p={name:pname.value,qty:pqty.value,price:pprice.value};
+    const products=getProducts(); products.push(p); saveProducts(products);
+    pname.value=pqty.value=pprice.value=""; loadProducts();
+  }
+
+  function deleteProduct(i){
+    const products=getProducts(); products.splice(i,1); saveProducts(products); loadProducts();
+  }
+
+  // Auto login if already logged in
+  if(localStorage.getItem("loggedInUser")){showInventory();}
+
+</script>
+
+</body>
+</html>
